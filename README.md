@@ -80,4 +80,4 @@ Si un PC ne reçoit pas de bail, vérifier son port d’accès et son VLAN, puis
 - Filtrer les flux du VLAN Invités avec des ACL. Les VLAN séparent les domaines de broadcast.
 - Remplacer le transfert TFTP par une sauvegarde authentifiée et chiffrée, selon les capacités des équipements.
 
-Maquette adaptée de l’exercice **LAB Inter-VLANs VTP DHCP**, décembre 2021, Mourad Tagzirt.
+Maquette adaptée de l’exercice **LAB Inter-VLANs VTP DHCP**.
