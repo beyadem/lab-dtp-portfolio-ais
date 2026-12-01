@@ -1,0 +1,81 @@
+enable
+configure terminal
+!
+hostname R1
+no ip domain-lookup
+!
+ip dhcp excluded-address 172.17.1.1
+ip dhcp excluded-address 172.17.10.1
+ip dhcp excluded-address 172.17.20.1
+ip dhcp excluded-address 172.17.30.1
+!
+ip dhcp pool VLAN1
+ network 172.17.1.0 255.255.255.0
+ default-router 172.17.1.1
+ dns-server 8.8.8.8
+ domain-name afpa.fr
+!
+ip dhcp pool ETABLISSEMENT
+ network 172.17.10.0 255.255.255.0
+ default-router 172.17.10.1
+ dns-server 8.8.8.8
+ domain-name afpa.fr
+!
+ip dhcp pool ETUDIANTS
+ network 172.17.20.0 255.255.255.0
+ default-router 172.17.20.1
+ dns-server 8.8.8.8
+ domain-name afpa.fr
+!
+ip dhcp pool INVITES
+ network 172.17.30.0 255.255.255.0
+ default-router 172.17.30.1
+ dns-server 8.8.8.8
+ domain-name afpa.fr
+!
+ip cef
+!
+interface FastEthernet0/0
+ ip address 172.17.50.1 255.255.255.0
+ no shutdown
+!
+interface FastEthernet0/1
+ no ip address
+ no shutdown
+!
+interface FastEthernet0/1.1
+ encapsulation dot1Q 1
+ ip address 172.17.1.1 255.255.255.0
+!
+interface FastEthernet0/1.10
+ encapsulation dot1Q 10
+ ip address 172.17.10.1 255.255.255.0
+!
+interface FastEthernet0/1.20
+ encapsulation dot1Q 20
+ ip address 172.17.20.1 255.255.255.0
+!
+interface FastEthernet0/1.30
+ encapsulation dot1Q 30
+ ip address 172.17.30.1 255.255.255.0
+!
+interface FastEthernet0/1.99
+ encapsulation dot1Q 99 native
+ ip address 172.17.99.1 255.255.255.0
+!
+interface Serial0/0/0
+ no ip address
+ shutdown
+!
+interface Serial0/0/1
+ no ip address
+ shutdown
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+ip classless
+!
+end
+copy running-config startup-config

@@ -1,0 +1,119 @@
+enable
+configure terminal
+!
+hostname S2
+no ip domain-lookup
+!
+vtp domain ciscool
+vtp password cisco
+vtp mode client
+!
+spanning-tree mode pvst
+spanning-tree extend system-id
+!
+interface FastEthernet0/1
+ switchport mode trunk
+ switchport trunk native vlan 99
+!
+interface FastEthernet0/2
+ switchport mode trunk
+ switchport trunk native vlan 99
+!
+interface FastEthernet0/3
+ switchport mode trunk
+ switchport trunk native vlan 99
+!
+interface FastEthernet0/4
+ switchport mode trunk
+ switchport trunk native vlan 99
+!
+interface FastEthernet0/5
+!
+interface FastEthernet0/6
+ switchport access vlan 30
+ switchport mode access
+!
+interface FastEthernet0/7
+ switchport access vlan 30
+ switchport mode access
+!
+interface FastEthernet0/8
+ switchport access vlan 30
+ switchport mode access
+!
+interface FastEthernet0/9
+ switchport access vlan 30
+ switchport mode access
+!
+interface FastEthernet0/10
+ switchport access vlan 30
+ switchport mode access
+!
+interface FastEthernet0/11
+ switchport access vlan 10
+ switchport mode access
+!
+interface FastEthernet0/12
+ switchport access vlan 10
+ switchport mode access
+!
+interface FastEthernet0/13
+ switchport access vlan 10
+ switchport mode access
+!
+interface FastEthernet0/14
+ switchport access vlan 10
+ switchport mode access
+!
+interface FastEthernet0/15
+ switchport access vlan 10
+ switchport mode access
+!
+interface FastEthernet0/16
+ switchport access vlan 10
+ switchport mode access
+!
+interface FastEthernet0/17
+ switchport access vlan 10
+ switchport mode access
+!
+interface FastEthernet0/18
+ switchport access vlan 20
+ switchport mode access
+!
+interface FastEthernet0/19
+ switchport access vlan 20
+ switchport mode access
+!
+interface FastEthernet0/20
+ switchport access vlan 20
+ switchport mode access
+!
+interface FastEthernet0/21
+ switchport access vlan 20
+ switchport mode access
+!
+interface FastEthernet0/22
+ switchport access vlan 20
+ switchport mode access
+!
+interface FastEthernet0/23
+ switchport access vlan 20
+ switchport mode access
+!
+interface FastEthernet0/24
+ switchport access vlan 20
+ switchport mode access
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+interface Vlan99
+ ip address 172.17.99.12 255.255.255.0
+ no shutdown
+!
+ip default-gateway 172.17.99.1
+!
+end
+copy running-config startup-config

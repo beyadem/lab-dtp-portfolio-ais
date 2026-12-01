@@ -1,93 +1,83 @@
-# Lab AIS · Trunks DTP et routage inter-VLAN
+# Lab AIS · Routage inter-VLAN et DHCP
 
 > **Portfolio Administrateur d’infrastructures sécurisées (AIS)**
 >
-> Maquette Cisco Packet Tracer · Commutation, segmentation et diagnostic réseau
+> Cisco Packet Tracer · Commutation 802.1Q, VTP, adressage automatique et sauvegarde TFTP
 
-[**Ouvrir la maquette `LAB_DTP.pkt`**](./LAB_DTP.pkt) · [Plan d’adressage](#plan-dadressage) · [Recette technique](#recette-technique)
+[**Télécharger la maquette Packet Tracer**](./LAB_InterVLAN_DHCP.pkt) · [Plan d’adressage](#plan-dadressage) · [Configurations](#configurations-ios) · [Recette](#recette-dans-packet-tracer)
 
-Trois switches relient des postes d’établissement, des étudiants et des invités. Chaque population dispose de son propre VLAN. Le réseau de gestion des switches utilise le VLAN 99 et un serveur TFTP de sauvegarde est raccordé à une interface dédiée du routeur.
-
-Le lab couvre la négociation des trunks avec **DTP**, la distribution des VLAN avec **VTP**, la gestion des liens redondants avec **STP** et le routage **802.1Q** entre les sous-réseaux. La recette permet de valider chaque mécanisme indépendamment.
+Un établissement doit raccorder trois populations sur des VLAN distincts. R1 assure le routage inter-VLAN et fournit automatiquement aux postes une adresse, un masque, une passerelle et le DNS. Les switches conservent leurs adresses de gestion fixes. Un serveur TFTP simule la sauvegarde et la restauration des configurations.
 
 ## Topologie
 
 ```mermaid
 flowchart TD
-    R1["R1 · Routage inter-VLAN"] ---|"Fa0/0 · Réseau TFTP"| TFTP["Serveur TFTP"]
-    R1 ---|"Fa0/1 · Trunk 802.1Q statique"| SW1["SW1 · Serveur VTP"]
-    SW1 ---|"2 liens DTP"| SW3["SW3 · Client VTP"]
-    SW1 ---|"2 liens DTP"| SW2["SW2 · Client VTP"]
-    SW3 ---|"2 liens DTP"| SW2
-    SW2 ---|"Fa0/11"| PC10["Établissement · VLAN 10"]
-    SW2 ---|"Fa0/18"| PC20["Étudiants · VLAN 20"]
-    SW2 ---|"Fa0/6"| PC30["Invités · VLAN 30"]
+    TFTP["TFTP · 172.17.50.254"] ---|"Fa0/0 de R1"| R1["R1 · Routage et DHCP"]
+    R1 ---|"Fa0/1 de R1 · 802.1Q"| S1["S1 · Serveur VTP"]
+    S1 ---|"2 trunks"| S3["S3 · Client VTP"]
+    S1 ---|"2 trunks"| S2["S2 · Client VTP"]
+    S3 ---|"2 trunks"| S2
+    S2 ---|"Fa0/11"| PC10["Établissement · VLAN 10"]
+    S2 ---|"Fa0/18"| PC20["Étudiants · VLAN 20"]
+    S2 ---|"Fa0/6"| PC30["Invités · VLAN 30"]
 ```
 
 | Liaison | Ports | Mode |
 | --- | --- | --- |
-| SW1 ↔ SW3 | `Fa0/4 ↔ Fa0/4`, `Fa0/3 ↔ Fa0/3` | `desirable ↔ auto` |
-| SW1 ↔ SW2 | `Fa0/2 ↔ Fa0/1`, `Fa0/1 ↔ Fa0/2` | `desirable ↔ auto` |
-| SW3 ↔ SW2 | `Fa0/1 ↔ Fa0/3`, `Fa0/2 ↔ Fa0/4` | `desirable ↔ auto` |
-| SW1 ↔ R1 | `Fa0/5 ↔ Fa0/1` | Trunk statique 802.1Q |
+| S1 ↔ S3 | `Fa0/4 ↔ Fa0/4`, `Fa0/3 ↔ Fa0/3` | Trunks statiques |
+| S1 ↔ S2 | `Fa0/2 ↔ Fa0/1`, `Fa0/1 ↔ Fa0/2` | Trunks statiques |
+| S3 ↔ S2 | `Fa0/1 ↔ Fa0/3`, `Fa0/2 ↔ Fa0/4` | Trunks statiques |
+| S1 ↔ R1 | `Fa0/5 ↔ Fa0/1` | Trunk 802.1Q |
 | R1 ↔ TFTP | `Fa0/0 ↔ Fa0` | Liaison Ethernet routée |
 
-Les liens parallèles restent indépendants. PVST peut mettre certains ports en attente pour éviter les boucles de niveau 2.
+Le VLAN natif **99** est configuré aux deux extrémités de chaque trunk. Les liens parallèles restent indépendants et PVST maintient certains ports en attente pour éviter les boucles. Le domaine VTP **`ciscool`** est commun aux trois switches.
 
 ## Plan d’adressage
 
-| VLAN | Usage | Sous-réseau | Passerelle | Adresses fixes |
+| VLAN | Usage | Réseau | Passerelle | Attribution |
 | ---: | --- | --- | --- | --- |
-| 10 | Établissement | `172.17.10.0/24` | `172.17.10.1` | PC `172.17.10.21` |
-| 20 | Étudiants | `172.17.20.0/24` | `172.17.20.1` | PC `172.17.20.22` |
-| 30 | Invités | `172.17.30.0/24` | `172.17.30.1` | PC `172.17.30.23` |
-| 99 | Gestion | `172.17.99.0/24` | `172.17.99.1` | SW1 `.11`, SW2 `.12`, SW3 `.13` |
-| — | TFTP | `172.17.50.0/24` | `172.17.50.1` | Serveur `172.17.50.254` |
+| 1 | VLAN par défaut | `172.17.1.0/24` | `172.17.1.1` | DHCP, aucun PC représenté |
+| 10 | Établissement | `172.17.10.0/24` | `172.17.10.1` | DHCP · S2 `Fa0/11–17` |
+| 20 | Étudiants | `172.17.20.0/24` | `172.17.20.1` | DHCP · S2 `Fa0/18–24` |
+| 30 | Invités | `172.17.30.0/24` | `172.17.30.1` | DHCP · S2 `Fa0/6–10` |
+| 99 | Gestion et VLAN natif | `172.17.99.0/24` | `172.17.99.1` | Fixe · S1 `.11`, S2 `.12`, S3 `.13` |
+| — | TFTP | `172.17.50.0/24` | `172.17.50.1` | Fixe · serveur `172.17.50.254` |
 
-## Configuration de référence
+Les pools DHCP excluent chacun leur passerelle et distribuent le DNS `8.8.8.8` et le domaine `afpa.fr`. Les clients obtiennent leurs paramètres auprès de R1 sur leurs VLAN respectifs. Le DNS externe est une valeur distribuée par DHCP. La maquette fonctionne sur un réseau de simulation local.
 
-Les configurations sont intégrées à la maquette. Les extraits montrent comment chaque fonction est mise en œuvre.
+## Configurations IOS
 
-**DTP et VTP.** SW1 porte le domaine VTP `LAB-DTP` en mode serveur. SW2 et SW3 sont clients. Sur le lien SW1 `Fa0/2` vers SW2 `Fa0/1`, SW1 initie la négociation DTP avec `switchport mode dynamic desirable` et SW2 l’accepte avec `switchport mode dynamic auto`.
+Les configurations sont intégrées à la maquette. Les fichiers CLI permettent de consulter ou de reconstruire les réglages.
 
-**Trunk vers le routeur.** Sur SW1 `Fa0/5`, le trunk est forcé et la négociation désactivée.
-
-```cisco
-interface FastEthernet0/5
- switchport mode trunk
- switchport nonegotiate
-```
-
-**Routage inter-VLAN.** R1 utilise une sous-interface par VLAN. Pour les étudiants, la sous-interface `Fa0/1.20` reçoit le tag 20 et porte l’adresse de passerelle.
-
-```cisco
-interface FastEthernet0/1.20
- encapsulation dot1Q 20
- ip address 172.17.20.1 255.255.255.0
-```
-
-## Recette technique
-
-Ouvrir `LAB_DTP.pkt` dans **Cisco Packet Tracer 9.0.1** et attendre la convergence de STP. Le contenu de la maquette a été vérifié. Les résultats ci-dessous sont les **résultats attendus** du test dans Packet Tracer.
-
-| Contrôle | Commande ou action | Résultat attendu |
+| Équipement | Fichier | Fonction |
 | --- | --- | --- |
-| Vérifier VTP | `show vtp status` sur les trois switches | Domaine `LAB-DTP`, un serveur et deux clients |
-| Contrôler les VLAN | `show vlan brief` sur SW2 | VLAN 10, 20, 30 et 99, avec `Fa0/11`, `Fa0/18` et `Fa0/6` dans les VLAN d’accès prévus |
-| Vérifier DTP | `show interfaces fa0/1 switchport` sur SW2 | Mode administratif `dynamic auto`, mode opérationnel `trunk` |
-| Vérifier STP | `show spanning-tree vlan 10` | Chemin actif et ports redondants en attente selon la topologie calculée |
-| Tester le routage | Depuis le PC Établissement, `ping 172.17.10.1` puis `ping 172.17.20.22` | Passerelle et poste d’un autre VLAN joignables |
-| Tester TFTP | Depuis R1, `copy running-config tftp:` vers `172.17.50.254`, nom `R1-lab.cfg` | Fichier visible dans **Services → TFTP** du serveur |
+| R1 | [R1.txt](./configs/R1.txt) | Sous-interfaces 802.1Q, quatre pools DHCP, réseau TFTP |
+| S1 | [S1.txt](./configs/S1.txt) | Serveur VTP, création des VLAN, trunk vers R1 |
+| S2 | [S2.txt](./configs/S2.txt) | Client VTP, plages de ports des postes |
+| S3 | [S3.txt](./configs/S3.txt) | Client VTP, liaisons redondantes |
 
-Si un test échoue, vérifier dans cet ordre le port d’accès, la présence du VLAN sur les trunks, l’état STP, la sous-interface du routeur et la passerelle du poste. Pour le serveur, contrôler ensuite le service TFTP.
+Le routeur de cette maquette utilise `FastEthernet0/0` et `FastEthernet0/1`. Si tu reconstruis le lab avec le routeur des notes manuscrites, adapte les noms des interfaces dans la CLI. Les mots de passe console et VTY manuscrits sont laissés hors de la maquette. Le mot de passe VTP est celui de l’exercice.
+
+## Recette dans Packet Tracer
+
+Ouvre `LAB_InterVLAN_DHCP.pkt` avec **Cisco Packet Tracer 9.0.1** et attends la convergence de STP. Les réglages ont été contrôlés dans le fichier. Le tableau décrit les résultats attendus de cette nouvelle version en simulation.
+
+| Étape | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 · Trunks et STP | Sur S2, `show interfaces trunk` puis `show spanning-tree vlan 99` | Trunks 802.1Q avec VLAN natif 99. STP affiche les chemins actifs et les ports redondants en attente. |
+| 2 · VLAN et VTP | Sur S1, S2 et S3, `show vtp status`. Sur S2, `show vlan brief`. | Domaine `ciscool`, un serveur, deux clients et les ports d’accès dans les bons VLAN. |
+| 3 · Baux DHCP | Sur chaque PC, **Desktop → IP Configuration → DHCP**. Au besoin, cliquer sur **Static**, puis **DHCP**. Sur R1, `show ip dhcp binding`. | Un bail dans chaque réseau utilisateur, passerelle en `.1` et DNS `8.8.8.8`. |
+| 4 · Routage inter-VLAN | Depuis le PC Établissement, faire un ping vers `172.17.10.1`, puis vers l’IP attribuée au PC Étudiants et au PC Invités. | La passerelle et les deux postes répondent. |
+| 5 · Sauvegarde TFTP | Sur R1, `copy running-config tftp:`, serveur `172.17.50.254`, fichier `R1-intervlan-dhcp.cfg`. | IOS affiche `[OK]` et le fichier apparaît dans **Services → TFTP**. |
+
+Pour exercer la restauration sur une **copie de la maquette**, lancer `copy tftp: running-config` sur R1. Indiquer `172.17.50.254` et le nom du fichier sauvegardé. IOS fusionne le fichier avec la configuration courante. Vérifier la configuration résultante avant de la sauvegarder.
+
+Si un PC ne reçoit pas de bail, vérifier son port d’accès et son VLAN, puis le trunk, la sous-interface de R1 et le pool correspondant avec `show ip dhcp pool`.
 
 ## Lecture AIS · Du lab à la production
 
-| Point de vigilance | Mesure de durcissement |
-| --- | --- |
-| Négociation sur les liaisons | Forcer le mode access sur les ports utilisateurs. Sur les trunks nécessaires, configurer le mode et la liste des VLAN autorisés explicitement. |
-| Accès du VLAN Invités | Appliquer une ACL conforme à la politique réseau. La segmentation VLAN sépare les domaines de broadcast. Le filtrage des échanges routés nécessite une règle dédiée. |
-| Gestion des équipements | Limiter l’accès au VLAN 99 et privilégier SSH pour l’administration. |
-| Sauvegarde des configurations | Réserver TFTP au lab. En production, utiliser un transfert authentifié et chiffré, par exemple SCP lorsque les équipements le permettent. |
+- Limiter chaque trunk aux VLAN nécessaires et contrôler l’accès au réseau de gestion.
+- Filtrer les flux du VLAN Invités avec des ACL. Les VLAN séparent les domaines de broadcast.
+- Remplacer le transfert TFTP par une sauvegarde authentifiée et chiffrée, selon les capacités des équipements.
 
-Documentation constructeur · [Cisco Catalyst 2960 — Configuration des trunks VLAN](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst2960/software/release/15-2_2_e/configuration/guide/b_1522e_2960_2960c_2960s_2960sf_2960p_cg/m_1522e_vlan_trunk_2960s_cg.html)
+Maquette adaptée de l’exercice **LAB Inter-VLANs VTP DHCP**, décembre 2021, Mourad Tagzirt.
