@@ -81,3 +81,5 @@ Si un PC ne reçoit pas de bail, vérifier son port d’accès et son VLAN, puis
 - Remplacer le transfert TFTP par une sauvegarde authentifiée et chiffrée, selon les capacités des équipements.
 
 Maquette adaptée de l’exercice **LAB Inter-VLANs VTP DHCP**.
+
+**Réalisation du lab et documentation · Adem Beyyoudh**
